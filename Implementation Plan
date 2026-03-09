@@ -1,0 +1,78 @@
+# Implementation Plan
+
+## Overview
+This plan outlines the steps to build the "Real-Time Crypto & Stock Alerts" flagship mobile application using a Serverless Event-Driven Architecture. The stack consists of Firebase (Firestore, Cloud Functions, Auth), an external LLM (OpenAI/Anthropic), data providers (CoinGecko, Polygon), RevenueCat for subscriptions, and a React Native frontend.
+
+## User Review Required
+No immediate changes require review, but we need to confirm the choice of **React Native (Expo)** for the mobile client and **Firebase** for the backend infrastructure as they align best with the "Option 1" Serverless architecture we decided upon.
+
+## Proposed Changes
+
+### Phase 1: Infrastructure & Backend Foundations
+This phase establishes the core data flow. We will set up a Firebase project and write the cloud functions required for ingestion and AI processing.
+
+#### [NEW] `backend/firebase.json`
+Firebase project configuration.
+#### [NEW] `backend/functions/src/watcher.ts`
+The "Market Watcher" scheduled function. Polls external APIs, filters for specific triggers, and drops events onto an internal Pub/Sub topic.
+
+**Required Data Provider Integrations:**
+*   **Cryptocurrency:**
+    *   *CoinGecko API* (Real-time price, volume, and market cap movements)
+    *   *CoinMarketCap API* (Alternative/fallback for crypto data)
+    *   *CryptoPanic API* (Aggregated news sentiment for crypto assets)
+*   **Stocks & Equities:**
+    *   *Polygon.io API* (Real-time stock ticks, historical aggregates, and market statuses)
+    *   *Alpaca Market Data API* (Alternative for real-time stock and option prices)
+*   **ETFs & Mutual Funds:**
+    *   *Morningstar API / Financial Modeling Prep (FMP)* (Holdings data, NAV updates, and ETF-specific news)
+*   **General Market News & Sentiment:**
+    *   *NewsAPI* or *Alpha Vantage News Sentiment* (Broad market news parsing)
+#### [NEW] `backend/functions/src/summarizer.ts`
+The AI "Summarizer" function. Triggered by Pub/Sub events, calls the LLM API, and writes the structured JSON (summary text & detail text) into Firestore.
+#### [NEW] `backend/functions/package.json`
+Dependencies for the Firebase Cloud Functions (e.g., `firebase-admin`, `openai`, `axios`).
+
+---
+
+### Phase 2: Mobile Client - Foundation & Auth
+Scaffolding the mobile application and enabling secure user authentication.
+
+#### [NEW] `mobile/app.json`
+React Native Expo configuration.
+#### [NEW] `mobile/package.json`
+Dependencies for the mobile app including React Navigation, Firebase Client SDK, and UI libraries.
+#### [NEW] `mobile/src/context/AuthContext.tsx`
+Manages Firebase Authentication (Google/Apple Sign-in) and provides user state to the app.
+
+---
+
+### Phase 3: Mobile Client - Subscriptions
+Integrating RevenueCat to manage the Tiered Paid models and the 14-day free trial.
+
+#### [NEW] `mobile/src/context/SubscriptionContext.tsx`
+Integrates with the RevenueCat SDK to verify subscription status and handle the paywall logic.
+#### [NEW] `mobile/src/screens/PaywallScreen.tsx`
+The UI presented to users when their 14-day trial expires or when they initiate a subscription.
+
+---
+
+### Phase 4: Mobile Client - The Chat Interface
+Building the core user experience: the real-time chat feed.
+
+#### [NEW] `mobile/src/screens/ChatFeedScreen.tsx`
+The main screen. Connects to Firestore to listen to real-time incoming messages. Includes the global toggle for "Summary Mode" vs. "Detail Mode".
+#### [NEW] `mobile/src/components/MessageBubble.tsx`
+The UI component representing a single alert. Handles the inline expansion logic when tapped (showing the detail text).
+
+---
+
+## Verification Plan
+
+### Automated Tests
+*   **Backend:** Write unit tests for the `summarizer.ts` logic using mocked LLM responses to ensure the expected JSON structure is parsed correctly into Firestore.
+
+### Manual Verification
+*   **Data Ingestion:** Deploy functions locally using the Firebase Emulator Suite. Manually trigger the `watcher` and verify events arrive at the `summarizer`.
+*   **Chat UI:** Run the Expo client on an iOS/Android simulator. Insert dummy records directly into Firestore and verify they appear instantly in the chat feed with zero manual refreshing.
+*   **Subscriptions:** Use RevenueCat sandbox testing accounts to verify the 14-day trial logic and successful tier upgrades/expirations.

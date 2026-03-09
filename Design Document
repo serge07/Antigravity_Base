@@ -1,0 +1,39 @@
+# Architecture & Design Document: Real-Time Crypto & Stock Alerts App
+
+## 1. Understanding Summary
+*   **What is being built:** A flagship mobile app delivering near real-time crypto and stock exchange news and trends via a chat-like user interface.
+*   **Why it exists:** To give users an informational edge so they can invest in projects/assets early.
+*   **Who it is for:** Investors, day traders, and crypto enthusiasts looking for rapid, actionable market intelligence.
+*   **Key constraints/features:** 
+    *   A chat-based UI where alerts arrive as messages.
+    *   Users can switch between "summary" and "detailed" views using a global toggle or by tapping individual messages inline.
+    *   Monetized via a **Tiered Paid** subscription model starting with a **14-day free trial**.
+*   **Explicit non-goal:** This is an *information/alerting* app, not a brokerage platform (the app does not execute trades itself).
+
+## 2. Assumptions
+*   **Performance:** The system will process raw news/price data and deliver the summarized alert to the app within 2–5 seconds.
+*   **Scale:** Architecture designed to handle an initial load of 10,000 concurrent active, paying subscribers.
+*   **Reliability:** High availability utilizing robust third-party data APIs (e.g., CoinGecko, Polygon) and LLM APIs for rapid summarization.
+*   **Security:** Subscription management will be handled securely by a recognized provider (RevenueCat or Stripe) and standard authentication (Google/Apple Auth).
+
+## 3. Serverless Event-Driven Architecture
+
+### Part 1: Data Ingestion (The "Watcher")
+*   **Component:** Cloud Scheduler + Cloud Functions.
+*   **Workflow:** A scheduler triggers a Cloud Function every 15-30 seconds to poll data APIs (e.g., CoinGecko, Polygon). It filters for predefined triggers (e.g., ">5% price movement" or "breaking news").
+*   **Output:** Triggered events are pushed to an internal Event Bus or Pub/Sub topic as raw JSON.
+
+### Part 2: Summarization Engine (The "AI")
+*   **Component:** Cloud Function + LLM API (e.g., GPT-4o-mini).
+*   **Workflow:** Triggered instantly by the Event Bus. The function sends the raw JSON to the LLM. 
+*   **Prompt:** Instructs the LLM to return exactly two outputs: a punchy, 2-sentence `summary_text` highlighting immediate action, and a bulleted `detail_text` explaining the "why" and potential impact.
+*   **Output:** The exact JSON bundle from the LLM is written directly into a Real-Time Database (e.g., Firestore or Supabase real-time).
+
+### Part 3: Mobile Client (The "Terminal")
+*   **Component:** React Native or Flutter Mobile App.
+*   **Workflow:** Uses robust standard Auth. Verifies subscription status against an SDK like RevenueCat. Active subscribers connect directly to the Real-Time Database listener.
+*   **UI Actions:**
+    *   The user sees messages pop into a beautiful chat-like interface. 
+    *   A global toggle lets them flip the feed between showing `summary_text` or `detail_text`.
+    *   Tapping an individual `summary_text` message expands it inline to show the `detail_text`.
+    *   Expired trials result in the websocket detaching and rendering a system message prompting payment.

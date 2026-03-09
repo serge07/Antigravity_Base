@@ -1,0 +1,24 @@
+# Decision Log
+
+## Decision 1: UI/UX Chat Interface
+- **What was decided:** The mobile app will use a chat-like user interface to display alerts and news, with options to switch between "summary" and "detailed" views via both a global toggle and by tapping individual messages inline.
+- **Alternatives considered:** A standard news dashboard feed; sending real messages to external apps like Telegram or WhatsApp.
+- **Why this option was chosen:** Meets the user's requirement for a chat/messaging style experience while retaining control over the UX, monetization, and advanced features (like the detail/summary toggle) inside a custom flagship app.
+
+## Decision 2: Subscription Model
+- **What was decided:** Tiered Paid subscription model, starting with a 14-day free trial.
+- **Alternatives considered:** Freemium (free base with paid alerts); Pay-per-asset.
+- **Why this option was chosen:** The user selected Tiered Paid to gate the high-value, near real-time alerts, and refined it to include a 14-day trial to aid with initial user acquisition and onboarding.
+
+## Decision 3: Non-Functional Constraints (MVP)
+- **What was decided:** 
+  - Latency: 2–5 seconds from news to alert.
+  - Scale: Handles an initial 10,000 concurrent active, paying subscribers.
+  - Reliability: 99.9% uptime using robust 3rd party APIs.
+  - Security: Standard Auth (Google/Apple) and managed subscriptions via providers (e.g., RevenueCat/Stripe).
+- **Why this option was chosen:** Necessary defaults proposed to ensure the architecture supports the "flagship" and "near real-time" goals without over-engineering prematurely. Confirmed by user.
+
+## Decision 4: Backend Architecture
+- **What was decided:** Serverless Event-Driven Architecture (e.g., Firebase Cloud Functions + Firestore).
+- **Alternatives considered:** Monolithic Polling Server with WebSockets; Edge Computing (Cloudflare Workers).
+- **Why this option was chosen:** Best balance of low-maintenance scale, extensibility for new AI models or data sources, and built-in real-time sync to the clients out-of-the-box.
